@@ -2,10 +2,16 @@
 <html lang="tr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Kütüphanem — Dijital Kitaplık & PDF Okuyucu</title>
 
-  <!-- Modern Tipografi: Arayüz için Inter, Notlar ve Alıntılar için Lora -->
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+
+  <!-- Modern Tipografi -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
@@ -13,10 +19,10 @@
   <!-- Lucide İkon Kütüphanesi -->
   <script src="https://unpkg.com/lucide@latest"></script>
 
-  <!-- Mozilla PDF.js (v3.11.174 kararlı CDN) -->
+  <!-- Mozilla PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
-  <!-- StPageFlip (Gerçekçi Kitap Sayfası Çevirme Kütüphanesi) -->
+  <!-- StPageFlip -->
   <script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js"></script>
 
   <!-- Ana Stil Dosyası -->
@@ -27,7 +33,6 @@
   <!-- ==================== 1. KÜTÜPHANE ANA EKRANI ==================== -->
   <div id="library-view" class="app-container">
     
-    <!-- Üst Cam (Glassmorphism) Navigasyon Çubuğu -->
     <header class="top-navbar glass-panel">
       <div class="brand">
         <div class="brand-icon">
@@ -39,14 +44,16 @@
         </div>
       </div>
 
-      <!-- Arama Çubuğu -->
       <div class="search-box">
         <i data-lucide="search" class="search-icon"></i>
         <input type="text" id="search-input" placeholder="Kitap adı veya yazar ara..." autocomplete="off" />
       </div>
 
-      <!-- Sağ Eylem Butonları -->
       <div class="header-actions">
+        <button id="install-pwa-btn" class="secondary-btn hidden" title="Uygulamayı Cihaza Kur">
+          <i data-lucide="smartphone"></i>
+          <span>Uygulamayı Kur</span>
+        </button>
         <button id="theme-toggle-btn" class="icon-btn" title="Arayüz Teması Değiştir">
           <i data-lucide="moon" id="theme-icon"></i>
         </button>
@@ -61,7 +68,6 @@
       </div>
     </header>
 
-    <!-- Filtre Sekmeleri ve İstatistik -->
     <section class="toolbar">
       <div class="filter-tabs" role="tablist">
         <button class="filter-tab active" data-filter="all">Tümü</button>
@@ -70,38 +76,45 @@
         <button class="filter-tab" data-filter="finished">Bitti</button>
       </div>
 
-      <div class="sort-control">
-        <label for="sort-select">Sırala:</label>
-        <select id="sort-select">
-          <option value="recent">Son Okunan</option>
-          <option value="added">Yeni Eklenen</option>
-          <option value="title">Kitap Adı (A-Z)</option>
-          <option value="progress">İlerleme (%)</option>
-        </select>
+      <div class="toolbar-right">
+        <div class="shelf-mode-switcher" title="Kitaplık Görünümü">
+          <button class="shelf-btn active" data-shelf="grid" title="Modern Cam Kartlar">
+            <i data-lucide="layout-grid" style="width:16px;height:16px;"></i>
+            <span>Izgara</span>
+          </button>
+          <button class="shelf-btn" data-shelf="wood" title="Ahşap Kitaplık Rafı">
+            <i data-lucide="library" style="width:16px;height:16px;"></i>
+            <span>Ahşap Raf</span>
+          </button>
+        </div>
+
+        <div class="sort-control">
+          <label for="sort-select">Sırala:</label>
+          <select id="sort-select">
+            <option value="recent">Son Okunan</option>
+            <option value="added">Yeni Eklenen</option>
+            <option value="title">Kitap Adı (A-Z)</option>
+            <option value="progress">İlerleme (%)</option>
+          </select>
+        </div>
       </div>
     </section>
 
-    <!-- Sürükle-Bırak Yükleme Alanı (Dropzone) -->
     <div id="drop-zone" class="drop-zone">
       <div class="drop-zone-content">
         <i data-lucide="upload-cloud" class="drop-icon"></i>
         <p><strong>PDF kitaplarını buraya sürükleyip bırak</strong> veya sağ üstten <em>Kitap Ekle</em> butonuna tıkla</p>
-        <span>Kapaklar otomatik oluşturulur ve dosyalar cihazında güvenle saklanır.</span>
+        <span>Kapaklar otomatik oluşturulur ve dosyalar cihazında çevrimdışı saklanır.</span>
       </div>
     </div>
 
-    <!-- Yükleme İlerleme Göstergesi -->
     <div id="processing-banner" class="processing-banner hidden">
       <div class="spinner"></div>
       <span id="processing-text">PDF işleniyor ve kapak oluşturuluyor...</span>
     </div>
 
-    <!-- Kitaplık Rafı (Grid) -->
-    <main id="books-grid" class="books-grid">
-      <!-- Kitap kartları app.js tarafından dinamik olarak buraya eklenecek -->
-    </main>
+    <main id="books-grid" class="books-grid" data-shelf-style="grid"></main>
 
-    <!-- Boş Durum Mesajı -->
     <div id="empty-state" class="empty-state hidden">
       <div class="empty-icon">
         <i data-lucide="library"></i>
@@ -115,10 +128,9 @@
     </div>
   </div>
 
-  <!-- ==================== 2. GERÇEKÇİ KİTAP OKUYUCU (FLIPBOOK) ==================== -->
+  <!-- ==================== 2. KİTAP OKUYUCU (FLIPBOOK) ==================== -->
   <div id="reader-view" class="reader-overlay hidden" data-reader-theme="paper">
     
-    <!-- Okuyucu Üst Kontrol Çubuğu -->
     <header class="reader-topbar glass-panel">
       <div class="reader-left">
         <button id="close-reader-btn" class="icon-btn" title="Kütüphaneye Dön (ESC)">
@@ -131,9 +143,19 @@
         </div>
       </div>
 
-      <!-- Okuma Teması & Araçlar -->
       <div class="reader-tools">
-        <!-- Okuma Modu Temaları: Gündüz / Sepya Kağıt / Gece -->
+        <!-- Tek Sayfa / Çift Sayfa Düzeni Geçişi -->
+        <button id="spread-toggle-btn" class="icon-btn" title="Tek Sayfa / Çift Sayfa Görünümü Değiştir">
+          <i data-lucide="file" id="spread-icon"></i>
+          <span id="spread-label" class="hide-mobile">Tek Sayfa</span>
+        </button>
+
+        <!-- Kitap İçi Metin Arama -->
+        <button id="toggle-inbook-search-btn" class="icon-btn" title="Kitap İçinde Kelime Ara (Ctrl+F)">
+          <i data-lucide="search"></i>
+        </button>
+
+        <!-- Okuma Temaları -->
         <div class="reader-theme-switcher" title="Sayfa Görünümü">
           <button class="r-theme-btn" data-rtheme="day" title="Gündüz (Beyaz)">
             <i data-lucide="sun"></i>
@@ -158,34 +180,51 @@
           <i data-lucide="notebook-pen"></i>
         </button>
 
-        <button id="fullscreen-btn" class="icon-btn" title="Tam Ekran">
+        <button id="fullscreen-btn" class="icon-btn hide-mobile" title="Tam Ekran">
           <i data-lucide="maximize"></i>
         </button>
       </div>
     </header>
 
-    <!-- Orta Alan: 3D Flipbook Sahnesi + Yan Notlar Paneli -->
     <div class="reader-workspace">
-      
-      <!-- Sol Sayfa Çevirme Butonu -->
       <button id="prev-page-btn" class="nav-arrow-btn prev" title="Önceki Sayfa (Sol Ok)">
         <i data-lucide="chevron-left"></i>
       </button>
 
-      <!-- Kitap Sahnesi -->
+      <!-- Kaydırılabilir (Scrollable) Kitap Sahnesi -->
       <div id="book-stage" class="book-stage">
         <div id="reader-loading" class="reader-loading">
           <div class="spinner"></div>
           <p>Sayfalar hazırlanıyor...</p>
         </div>
-        <!-- StPageFlip bu konteyner içine sayfaları yerleştirecek -->
-        <div id="flipbook-container" class="flipbook-container"></div>
+        <div id="flipbook-wrapper" class="flipbook-wrapper">
+          <div id="flipbook-container" class="flipbook-container"></div>
+        </div>
       </div>
 
-      <!-- Sağ Sayfa Çevirme Butonu -->
       <button id="next-page-btn" class="nav-arrow-btn next" title="Sonraki Sayfa (Sağ Ok)">
         <i data-lucide="chevron-right"></i>
       </button>
+
+      <!-- Sol Açılır Panel: Kitap İçi Metin Arama -->
+      <aside id="inbook-search-sidebar" class="notes-sidebar left-sidebar glass-panel hidden">
+        <div class="sidebar-header">
+          <h3>Kitap İçinde Ara</h3>
+          <button id="close-search-sidebar-btn" class="icon-btn">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <form id="inbook-search-form" class="inbook-search-form">
+          <input type="text" id="inbook-search-input" placeholder="Kelime veya cümle yaz..." required />
+          <button type="submit" class="primary-btn">
+            <i data-lucide="search" style="width:16px;height:16px;"></i>
+          </button>
+        </form>
+
+        <div id="inbook-search-status" class="empty-mini"></div>
+        <div id="inbook-search-results" class="search-results-list"></div>
+      </aside>
 
       <!-- Sağ Açılır Yan Panel: Yer İmleri ve Kitap Notları -->
       <aside id="notes-sidebar" class="notes-sidebar glass-panel hidden">
@@ -196,7 +235,6 @@
           </button>
         </div>
 
-        <!-- Yer İmleri Bölümü -->
         <div class="sidebar-section">
           <h4>Kayıtlı Yer İmleri</h4>
           <ul id="bookmarks-list" class="bookmarks-list">
@@ -204,7 +242,6 @@
           </ul>
         </div>
 
-        <!-- Hızlı Not Ekleme -->
         <div class="sidebar-section notes-section">
           <h4>Kitap Notları</h4>
           <div class="note-input-group">
@@ -219,10 +256,10 @@
       </aside>
     </div>
 
-    <!-- Okuyucu Alt Kontrol Çubuğu (Slider & Zoom) -->
+    <!-- Alt Kontrol Çubuğu: Sayfa Geçişi + Yakınlaştır / Uzaklaştır -->
     <footer class="reader-bottombar glass-panel">
       <div class="page-jump">
-        <span>Sayfa</span>
+        <span class="hide-mobile">Sayfa</span>
         <input type="number" id="page-number-input" min="1" value="1" />
         <span>/ <strong id="total-pages-label">0</strong></span>
       </div>
@@ -231,21 +268,22 @@
         <input type="range" id="page-slider" min="1" max="1" value="1" />
       </div>
 
+      <!-- Hem Masaüstü Hem Mobilde Görünür Zoom Kontrolleri -->
       <div class="zoom-controls">
-        <button id="zoom-out-btn" class="icon-btn" title="Uzaklaştır">
-          <i data-lucide="zoom-out"></i>
+        <button id="zoom-out-btn" class="icon-btn" title="Uzaklaştır (-)">
+          <i data-lucide="zoom-out" style="width:18px;height:18px;"></i>
         </button>
-        <span id="zoom-level-label">%100</span>
-        <button id="zoom-in-btn" class="icon-btn" title="Yakınlaştır">
-          <i data-lucide="zoom-in"></i>
+        <button id="zoom-reset-btn" class="zoom-badge" title="Varsayılan Boyuta Dön (%100)">
+          <span id="zoom-level-label">%100</span>
+        </button>
+        <button id="zoom-in-btn" class="icon-btn" title="Yakınlaştır (+)">
+          <i data-lucide="zoom-in" style="width:18px;height:18px;"></i>
         </button>
       </div>
     </footer>
   </div>
 
-  <!-- ==================== 3. MODALLAR (DÜZENLEME & YEDEKLEME) ==================== -->
-  
-  <!-- Kitap Bilgisi Düzenleme Modalı -->
+  <!-- ==================== 3. MODALLAR ==================== -->
   <div id="edit-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel">
       <div class="modal-header">
@@ -272,7 +310,6 @@
     </div>
   </div>
 
-  <!-- Yedekleme (Export / Import) Modalı -->
   <div id="backup-modal" class="modal-backdrop hidden">
     <div class="modal-card glass-panel">
       <div class="modal-header">
@@ -300,7 +337,6 @@
     </div>
   </div>
 
-  <!-- Uygulama Scriptleri -->
   <script src="db.js"></script>
   <script src="app.js"></script>
 </body>
