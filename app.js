@@ -1,9 +1,11 @@
 /**
- * app.js — Tam Sürüm: Hızlı Render, Mobil Dokunmatik Kaydırma, PWA & Flipbook Motoru
+ * app.js — Hata Korumalı Tam Sürüm (Safe-Bind, Mobil Kaydırma, Flipbook & PWA)
  */
 
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
 
 const AppState = {
   books: [],
@@ -17,7 +19,6 @@ const AppState = {
   singlePageMode: localStorage.getItem('lib_single_page') !== 'false',
   deferredInstallPrompt: null,
 
-  // Aktif Okuyucu Durumu
   activeBook: null,
   pdfDoc: null,
   pageFlip: null,
@@ -30,7 +31,11 @@ const AppState = {
   totalPages: 0
 };
 
-// ==================== BAŞLATMA & PWA KAYDI ====================
+// Olası çalışma zamanı hatalarını yakala ve kullanıcıya bildir
+window.addEventListener('error', (e) => {
+  console.error('Uygulama Hatası:', e.message);
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
   try {
     if (window.lucide) lucide.createIcons();
@@ -42,8 +47,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     registerServiceWorker();
 
     bindEvents();
-    await LibraryDB.openDB();
-    await refreshLibrary();
+
+    if (typeof LibraryDB !== 'undefined') {
+      await LibraryDB.openDB();
+      await refreshLibrary();
+    } else {
+      alert('db.js dosyası yüklenemedi. Lütfen depodaki db.js dosyasını kontrol edin.');
+    }
   } catch (err) {
     console.error('Başlatma hatası:', err);
   }
@@ -51,9 +61,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=6').catch((err) => {
-      console.warn('Service Worker kaydı atlandı:', err);
-    });
+    navigator.serviceWorker.register('./sw.js?v=7').catch(() => {});
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -121,17 +129,18 @@ function renderBooksGrid() {
   const grid = document.getElementById('books-grid');
   const emptyState = document.getElementById('empty-state');
   const countLabel = document.getElementById('book-count-label');
+  if (!grid) return;
 
-  countLabel.textContent = `${AppState.books.length} kitap kayıtlı`;
+  if (countLabel) countLabel.textContent = `${AppState.books.length} kitap kayıtlı`;
   const filtered = getFilteredAndSortedBooks();
 
   if (AppState.books.length === 0) {
     grid.innerHTML = '';
-    emptyState.classList.remove('hidden');
+    if (emptyState) emptyState.classList.remove('hidden');
     return;
   }
 
-  emptyState.classList.add('hidden');
+  if (emptyState) emptyState.classList.add('hidden');
 
   if (filtered.length === 0) {
     grid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color: var(--text-secondary); padding: 40px 0;">Arama veya filtre kriterine uygun kitap bulunamadı.</p>`;
@@ -203,6 +212,11 @@ function renderBooksGrid() {
 
 // ==================== PDF YÜKLEME & OTOMATİK KAPAK OLUŞTURMA ====================
 async function handleFilesUpload(fileList) {
+  if (!window.pdfjsLib) {
+    alert('PDF kütüphanesi henüz yüklenmedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
+    return;
+  }
+
   const pdfFiles = Array.from(fileList).filter(
     (f) => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
   );
@@ -210,11 +224,13 @@ async function handleFilesUpload(fileList) {
 
   const banner = document.getElementById('processing-banner');
   const bannerText = document.getElementById('processing-text');
-  banner.classList.remove('hidden');
+  if (banner) banner.classList.remove('hidden');
 
   for (let i = 0; i < pdfFiles.length; i++) {
     const file = pdfFiles[i];
-    bannerText.textContent = `(${i + 1}/${pdfFiles.length}) "${file.name}" işleniyor ve kapak oluşturuluyor...`;
+    if (bannerText) {
+      bannerText.textContent = `(${i + 1}/${pdfFiles.length}) "${file.name}" işleniyor ve kapak oluşturuluyor...`;
+    }
 
     try {
       const arrayBuffer = await file.arrayBuffer();
@@ -251,11 +267,11 @@ async function handleFilesUpload(fileList) {
       await LibraryDB.addBook(newBook, arrayBuffer);
     } catch (err) {
       console.error('PDF işleme hatası:', err);
-      alert(`"${file.name}" yüklenirken bir hata oluştu. Dosya şifreli veya bozuk olabilir.`);
+      alert(`"${file.name}" yüklenirken bir hata oluştu: ${err.message}`);
     }
   }
 
-  banner.classList.add('hidden');
+  if (banner) banner.classList.add('hidden');
   await refreshLibrary();
 }
 
@@ -294,10 +310,8 @@ async function openBookReader(bookId) {
   document.getElementById('reader-book-author').textContent = book.author || 'Bilinmeyen Yazar';
   document.getElementById('reader-view').classList.remove('hidden');
   document.getElementById('reader-loading').classList.remove('hidden');
-  document.getElementById('notes-sidebar').classList.add('hidden');
-  document.getElementById('inbook-search-sidebar').classList.add('hidden');
-  document.getElementById('inbook-search-results').innerHTML = '';
-  document.getElementById('inbook-search-status').textContent = '';
+  document.getElementById('notes-sidebar')?.classList.add('hidden');
+  document.getElementById('inbook-search-sidebar')?.classList.add('hidden');
   document.body.style.overflow = 'hidden';
 
   AppState.pdfDoc = await pdfjsLib.getDocument({ data: fileBuffer.slice(0) }).promise;
@@ -306,10 +320,15 @@ async function openBookReader(bookId) {
 
   document.getElementById('total-pages-label').textContent = AppState.totalPages;
   const slider = document.getElementById('page-slider');
-  slider.max = AppState.totalPages;
-  slider.value = AppState.currentPage;
-  document.getElementById('page-number-input').max = AppState.totalPages;
-  document.getElementById('page-number-input').value = AppState.currentPage;
+  if (slider) {
+    slider.max = AppState.totalPages;
+    slider.value = AppState.currentPage;
+  }
+  const pageInput = document.getElementById('page-number-input');
+  if (pageInput) {
+    pageInput.max = AppState.totalPages;
+    pageInput.value = AppState.currentPage;
+  }
 
   await initFlipbookInstance();
   renderBookmarksAndNotes();
@@ -418,8 +437,10 @@ async function initFlipbookInstance() {
     const newPage = e.data + 1;
     AppState.currentPage = newPage;
 
-    document.getElementById('page-slider').value = newPage;
-    document.getElementById('page-number-input').value = newPage;
+    const slider = document.getElementById('page-slider');
+    const pageInput = document.getElementById('page-number-input');
+    if (slider) slider.value = newPage;
+    if (pageInput) pageInput.value = newPage;
 
     playPageFlipSound();
     updateBookmarkButtonState();
@@ -493,12 +514,12 @@ async function closeBookReader() {
   AppState.activeBook = null;
   AppState.renderedScales.clear();
 
-  document.getElementById('reader-view').classList.add('hidden');
+  document.getElementById('reader-view')?.classList.add('hidden');
   document.body.style.overflow = '';
   await refreshLibrary();
 }
 
-// ==================== GERÇEK KAYDIRILABİLİR YAKINLAŞTIRMA (ZOOM) ====================
+// ==================== KAYDIRILABİLİR YAKINLAŞTIRMA (ZOOM) ====================
 function setZoomLevel(newZoom) {
   AppState.zoomLevel = Math.min(2.5, Math.max(0.75, +newZoom.toFixed(2)));
   applyZoomToReader();
@@ -513,15 +534,17 @@ function applyZoomToReader() {
   const container = document.getElementById('flipbook-container');
   const label = document.getElementById('zoom-level-label');
 
-  label.textContent = `%${Math.round(AppState.zoomLevel * 100)}`;
+  if (label) label.textContent = `%${Math.round(AppState.zoomLevel * 100)}`;
 
-  if (AppState.zoomLevel > 1.0) {
-    stage.classList.add('is-zoomed');
-  } else {
-    stage.classList.remove('is-zoomed');
+  if (stage) {
+    if (AppState.zoomLevel > 1.0) {
+      stage.classList.add('is-zoomed');
+    } else {
+      stage.classList.remove('is-zoomed');
+    }
   }
 
-  if (!AppState.basePageWidth || !AppState.basePageHeight) return;
+  if (!wrapper || !container || !AppState.basePageWidth || !AppState.basePageHeight) return;
 
   const isSmallScreen = window.innerWidth < 820;
   const usePortrait = AppState.singlePageMode || isSmallScreen;
@@ -540,7 +563,7 @@ function applyZoomToReader() {
   container.style.transform = `scale(${AppState.zoomLevel})`;
 }
 
-// ==================== HIZLI TEK SAYFA / ÇİFT SAYFA GEÇİŞİ ====================
+// ==================== TEK SAYFA / ÇİFT SAYFA GEÇİŞİ ====================
 let isSwitchingSpread = false;
 
 async function toggleSpreadMode() {
@@ -572,7 +595,7 @@ function updateSpreadButtonUI() {
   if (window.lucide) lucide.createIcons();
 }
 
-// ==================== KİTAP İÇİ CANLI METİN ARAMA ====================
+// ==================== KİTAP İÇİ ARAMA ====================
 async function searchInsideActivePDF(query) {
   if (!AppState.pdfDoc || !query.trim()) return;
 
@@ -581,8 +604,8 @@ async function searchInsideActivePDF(query) {
   const cleanQuery = query.trim();
   const lowerQuery = cleanQuery.toLocaleLowerCase('tr-TR');
 
-  statusEl.textContent = `"${cleanQuery}" tüm sayfalarda aranıyor...`;
-  resultsEl.innerHTML = '';
+  if (statusEl) statusEl.textContent = `"${cleanQuery}" tüm sayfalarda aranıyor...`;
+  if (resultsEl) resultsEl.innerHTML = '';
 
   const hits = [];
 
@@ -614,21 +637,23 @@ async function searchInsideActivePDF(query) {
   }
 
   if (hits.length === 0) {
-    statusEl.textContent = `"${cleanQuery}" için eşleşme bulunamadı.`;
+    if (statusEl) statusEl.textContent = `"${cleanQuery}" için eşleşme bulunamadı.`;
     return;
   }
 
-  statusEl.textContent = `${hits.length} sayfada eşleşme bulundu:`;
-  resultsEl.innerHTML = hits
-    .map(
-      (hit) => `
-      <div class="search-hit-item" onclick="jumpToPage(${hit.pageNum})">
-        <div class="search-hit-page">Sayfa ${hit.pageNum}</div>
-        <div class="search-hit-snippet">${hit.snippet}</div>
-      </div>
-    `
-    )
-    .join('');
+  if (statusEl) statusEl.textContent = `${hits.length} sayfada eşleşme bulundu:`;
+  if (resultsEl) {
+    resultsEl.innerHTML = hits
+      .map(
+        (hit) => `
+        <div class="search-hit-item" onclick="jumpToPage(${hit.pageNum})">
+          <div class="search-hit-page">Sayfa ${hit.pageNum}</div>
+          <div class="search-hit-snippet">${hit.snippet}</div>
+        </div>
+      `
+      )
+      .join('');
+  }
 }
 
 function escapeRegExp(string) {
@@ -658,6 +683,7 @@ async function toggleBookmarkCurrentPage() {
 function updateBookmarkButtonState() {
   if (!AppState.activeBook) return;
   const btn = document.getElementById('bookmark-page-btn');
+  if (!btn) return;
   const isBookmarked = (AppState.activeBook.bookmarks || []).includes(AppState.currentPage);
   btn.classList.toggle('active', isBookmarked);
 }
@@ -665,6 +691,7 @@ function updateBookmarkButtonState() {
 async function addNoteToCurrentPage() {
   if (!AppState.activeBook) return;
   const input = document.getElementById('new-note-input');
+  if (!input) return;
   const text = input.value.trim();
   if (!text) return;
 
@@ -697,41 +724,45 @@ function renderBookmarksAndNotes() {
   const bmList = document.getElementById('bookmarks-list');
   const bookmarks = AppState.activeBook.bookmarks || [];
 
-  if (bookmarks.length === 0) {
-    bmList.innerHTML = `<li class="empty-mini">Henüz yer imi eklenmedi.</li>`;
-  } else {
-    bmList.innerHTML = bookmarks
-      .map(
-        (page) => `
-        <li class="bookmark-chip" onclick="jumpToPage(${page})">
-          <span>Sayfa ${page}</span>
-        </li>
-      `
-      )
-      .join('');
+  if (bmList) {
+    if (bookmarks.length === 0) {
+      bmList.innerHTML = `<li class="empty-mini">Henüz yer imi eklenmedi.</li>`;
+    } else {
+      bmList.innerHTML = bookmarks
+        .map(
+          (page) => `
+          <li class="bookmark-chip" onclick="jumpToPage(${page})">
+            <span>Sayfa ${page}</span>
+          </li>
+        `
+        )
+        .join('');
+    }
   }
 
   const notesList = document.getElementById('notes-list');
   const notes = AppState.activeBook.notes || [];
 
-  if (notes.length === 0) {
-    notesList.innerHTML = `<p class="empty-mini">Bu kitap için henüz not almadın.</p>`;
-  } else {
-    notesList.innerHTML = notes
-      .map(
-        (note) => `
-        <div class="note-item">
-          <div class="note-item-header">
-            <span style="cursor:pointer;" onclick="jumpToPage(${note.page})">Sayfa ${note.page} • ${note.createdAt}</span>
-            <button class="icon-btn" style="padding:2px;" onclick="deleteNote('${note.id}')" title="Notu Sil">
-              <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
-            </button>
+  if (notesList) {
+    if (notes.length === 0) {
+      notesList.innerHTML = `<p class="empty-mini">Bu kitap için henüz not almadın.</p>`;
+    } else {
+      notesList.innerHTML = notes
+        .map(
+          (note) => `
+          <div class="note-item">
+            <div class="note-item-header">
+              <span style="cursor:pointer;" onclick="jumpToPage(${note.page})">Sayfa ${note.page} • ${note.createdAt}</span>
+              <button class="icon-btn" style="padding:2px;" onclick="deleteNote('${note.id}')" title="Notu Sil">
+                <i data-lucide="trash-2" style="width:13px;height:13px;"></i>
+              </button>
+            </div>
+            <p>${escapeHtml(note.text)}</p>
           </div>
-          <p>${escapeHtml(note.text)}</p>
-        </div>
-      `
-      )
-      .join('');
+        `
+        )
+        .join('');
+    }
   }
 
   if (window.lucide) lucide.createIcons();
@@ -745,7 +776,7 @@ async function jumpToPage(targetPage) {
   }
 }
 
-// ==================== GERÇEKÇİ SAYFA ÇEVİRME SESİ ====================
+// ==================== SAYFA ÇEVİRME SESİ ====================
 function playPageFlipSound() {
   if (!AppState.soundEnabled) return;
   try {
@@ -801,7 +832,7 @@ function applyShelfStyle(style) {
 
 function applyReaderTheme(rTheme) {
   AppState.readerTheme = rTheme;
-  document.getElementById('reader-view').setAttribute('data-reader-theme', rTheme);
+  document.getElementById('reader-view')?.setAttribute('data-reader-theme', rTheme);
   localStorage.setItem('lib_reader_theme', rTheme);
 
   document.querySelectorAll('.r-theme-btn').forEach((btn) => {
@@ -812,9 +843,11 @@ function applyReaderTheme(rTheme) {
 function updateSoundButtonUI() {
   const btn = document.getElementById('sound-toggle-btn');
   const icon = document.getElementById('sound-icon');
-  btn.classList.toggle('active', AppState.soundEnabled);
-  icon.setAttribute('data-lucide', AppState.soundEnabled ? 'volume-2' : 'volume-x');
-  if (window.lucide) lucide.createIcons();
+  if (btn) btn.classList.toggle('active', AppState.soundEnabled);
+  if (icon) {
+    icon.setAttribute('data-lucide', AppState.soundEnabled ? 'volume-2' : 'volume-x');
+    if (window.lucide) lucide.createIcons();
+  }
 }
 
 async function openEditModal(bookId) {
@@ -843,41 +876,47 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-// ==================== OLAY DİNLEYİCİLERİ (EVENTS) ====================
+// ==================== GÜVENLİ OLAY DİNLEYİCİLERİ (SAFE-BIND) ====================
+function on(id, event, handler, options) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(event, handler, options);
+}
+
 function bindEvents() {
-  document.getElementById('install-pwa-btn').addEventListener('click', async () => {
+  on('install-pwa-btn', 'click', async () => {
     if (!AppState.deferredInstallPrompt) return;
     AppState.deferredInstallPrompt.prompt();
     await AppState.deferredInstallPrompt.userChoice;
     AppState.deferredInstallPrompt = null;
   });
 
-  const fileInput = document.getElementById('pdf-upload-input');
-  fileInput.addEventListener('change', (e) => {
+  on('pdf-upload-input', 'change', (e) => {
     handleFilesUpload(e.target.files);
     e.target.value = '';
   });
 
   const dropZone = document.getElementById('drop-zone');
-  ['dragenter', 'dragover'].forEach((evt) => {
-    dropZone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropZone.classList.add('drag-over');
+  if (dropZone) {
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drag-over');
+      });
     });
-  });
-  ['dragleave', 'drop'].forEach((evt) => {
-    dropZone.addEventListener(evt, (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('drag-over');
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drag-over');
+      });
     });
-  });
-  dropZone.addEventListener('drop', (e) => {
-    if (e.dataTransfer?.files) {
-      handleFilesUpload(e.dataTransfer.files);
-    }
-  });
+    dropZone.addEventListener('drop', (e) => {
+      if (e.dataTransfer?.files) {
+        handleFilesUpload(e.dataTransfer.files);
+      }
+    });
+  }
 
-  document.getElementById('search-input').addEventListener('input', (e) => {
+  on('search-input', 'input', (e) => {
     AppState.searchQuery = e.target.value;
     renderBooksGrid();
   });
@@ -895,86 +934,67 @@ function bindEvents() {
     btn.addEventListener('click', () => applyShelfStyle(btn.dataset.shelf));
   });
 
-  document.getElementById('sort-select').addEventListener('change', (e) => {
+  on('sort-select', 'change', (e) => {
     AppState.sort = e.target.value;
     renderBooksGrid();
   });
 
-  document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+  on('theme-toggle-btn', 'click', () => {
     applyUITheme(AppState.uiTheme === 'dark' ? 'light' : 'dark');
   });
 
   // Okuyucu Kontrolleri
-  document.getElementById('close-reader-btn').addEventListener('click', closeBookReader);
-  document.getElementById('spread-toggle-btn').addEventListener('click', toggleSpreadMode);
-
-  document.getElementById('prev-page-btn').addEventListener('click', () => {
-    AppState.pageFlip?.flipPrev();
-  });
-
-  document.getElementById('next-page-btn').addEventListener('click', () => {
-    AppState.pageFlip?.flipNext();
-  });
-
-  document.getElementById('page-slider').addEventListener('change', (e) => {
-    jumpToPage(e.target.value);
-  });
-
-  document.getElementById('page-number-input').addEventListener('change', (e) => {
-    jumpToPage(e.target.value);
-  });
+  on('close-reader-btn', 'click', closeBookReader);
+  on('spread-toggle-btn', 'click', toggleSpreadMode);
+  on('prev-page-btn', 'click', () => AppState.pageFlip?.flipPrev());
+  on('next-page-btn', 'click', () => AppState.pageFlip?.flipNext());
+  on('page-slider', 'change', (e) => jumpToPage(e.target.value));
+  on('page-number-input', 'change', (e) => jumpToPage(e.target.value));
 
   document.querySelectorAll('.r-theme-btn').forEach((btn) => {
     btn.addEventListener('click', () => applyReaderTheme(btn.dataset.rtheme));
   });
 
-  document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+  on('sound-toggle-btn', 'click', () => {
     AppState.soundEnabled = !AppState.soundEnabled;
     localStorage.setItem('lib_sound', AppState.soundEnabled);
     updateSoundButtonUI();
   });
 
-  // Kitap İçi Arama Paneli
-  document.getElementById('toggle-inbook-search-btn').addEventListener('click', () => {
+  on('toggle-inbook-search-btn', 'click', () => {
     const panel = document.getElementById('inbook-search-sidebar');
+    if (!panel) return;
     panel.classList.toggle('hidden');
     if (!panel.classList.contains('hidden')) {
-      document.getElementById('inbook-search-input').focus();
+      document.getElementById('inbook-search-input')?.focus();
     }
   });
 
-  document.getElementById('close-search-sidebar-btn').addEventListener('click', () => {
-    document.getElementById('inbook-search-sidebar').classList.add('hidden');
+  on('close-search-sidebar-btn', 'click', () => {
+    document.getElementById('inbook-search-sidebar')?.classList.add('hidden');
   });
 
-  document.getElementById('inbook-search-form').addEventListener('submit', (e) => {
+  on('inbook-search-form', 'submit', (e) => {
     e.preventDefault();
-    const query = document.getElementById('inbook-search-input').value;
+    const query = document.getElementById('inbook-search-input')?.value || '';
     searchInsideActivePDF(query);
   });
 
-  // Yer İmi ve Notlar Paneli
-  document.getElementById('bookmark-page-btn').addEventListener('click', toggleBookmarkCurrentPage);
-  document.getElementById('toggle-notes-btn').addEventListener('click', () => {
-    document.getElementById('notes-sidebar').classList.toggle('hidden');
+  on('bookmark-page-btn', 'click', toggleBookmarkCurrentPage);
+  on('toggle-notes-btn', 'click', () => {
+    document.getElementById('notes-sidebar')?.classList.toggle('hidden');
   });
-  document.getElementById('close-sidebar-btn').addEventListener('click', () => {
-    document.getElementById('notes-sidebar').classList.add('hidden');
+  on('close-sidebar-btn', 'click', () => {
+    document.getElementById('notes-sidebar')?.classList.add('hidden');
   });
-  document.getElementById('save-note-btn').addEventListener('click', addNoteToCurrentPage);
+  on('save-note-btn', 'click', addNoteToCurrentPage);
 
-  // Yakınlaştırma / Uzaklaştırma Butonları & Ctrl+Tekerlek
-  document.getElementById('zoom-in-btn').addEventListener('click', () => {
-    setZoomLevel(AppState.zoomLevel + 0.25);
-  });
-  document.getElementById('zoom-out-btn').addEventListener('click', () => {
-    setZoomLevel(AppState.zoomLevel - 0.25);
-  });
-  document.getElementById('zoom-reset-btn').addEventListener('click', () => {
-    setZoomLevel(1.0);
-  });
+  on('zoom-in-btn', 'click', () => setZoomLevel(AppState.zoomLevel + 0.25));
+  on('zoom-out-btn', 'click', () => setZoomLevel(AppState.zoomLevel - 0.25));
+  on('zoom-reset-btn', 'click', () => setZoomLevel(1.0));
 
-  document.getElementById('book-stage').addEventListener(
+  on(
+    'book-stage',
     'wheel',
     (e) => {
       if (e.ctrlKey || e.metaKey) {
@@ -986,7 +1006,7 @@ function bindEvents() {
     { passive: false }
   );
 
-  document.getElementById('fullscreen-btn').addEventListener('click', () => {
+  on('fullscreen-btn', 'click', () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {});
     } else {
@@ -994,15 +1014,16 @@ function bindEvents() {
     }
   });
 
-  // Klavye Kısayolları
   document.addEventListener('keydown', (e) => {
-    if (document.getElementById('reader-view').classList.contains('hidden')) return;
+    if (document.getElementById('reader-view')?.classList.contains('hidden')) return;
 
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
       const panel = document.getElementById('inbook-search-sidebar');
-      panel.classList.remove('hidden');
-      document.getElementById('inbook-search-input').focus();
+      if (panel) {
+        panel.classList.remove('hidden');
+        document.getElementById('inbook-search-input')?.focus();
+      }
       return;
     }
 
@@ -1016,8 +1037,7 @@ function bindEvents() {
     if (e.key === 'Escape') closeBookReader();
   });
 
-  // Düzenleme Formu & Modallar
-  document.getElementById('edit-book-form').addEventListener('submit', async (e) => {
+  on('edit-book-form', 'submit', async (e) => {
     e.preventDefault();
     const id = document.getElementById('edit-book-id').value;
     const title = document.getElementById('edit-title-input').value.trim();
@@ -1025,16 +1045,16 @@ function bindEvents() {
 
     if (title) {
       await LibraryDB.updateBookMeta(id, { title, author: author || 'Bilinmeyen Yazar' });
-      document.getElementById('edit-modal').classList.add('hidden');
+      document.getElementById('edit-modal')?.classList.add('hidden');
       await refreshLibrary();
     }
   });
 
-  document.getElementById('backup-btn').addEventListener('click', () => {
-    document.getElementById('backup-modal').classList.remove('hidden');
+  on('backup-btn', 'click', () => {
+    document.getElementById('backup-modal')?.classList.remove('hidden');
   });
 
-  document.getElementById('export-json-btn').addEventListener('click', async () => {
+  on('export-json-btn', 'click', async () => {
     const jsonStr = await LibraryDB.exportMetadataJSON();
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1045,14 +1065,14 @@ function bindEvents() {
     URL.revokeObjectURL(url);
   });
 
-  document.getElementById('import-json-input').addEventListener('change', async (e) => {
+  on('import-json-input', 'change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       const text = await file.text();
       const count = await LibraryDB.importMetadataJSON(text);
       alert(`${count} kitabın ilerleme ve not verileri başarıyla geri yüklendi.`);
-      document.getElementById('backup-modal').classList.add('hidden');
+      document.getElementById('backup-modal')?.classList.add('hidden');
       await refreshLibrary();
     } catch (err) {
       alert('Yedek dosyası okunamadı: ' + err.message);
@@ -1062,7 +1082,7 @@ function bindEvents() {
 
   document.querySelectorAll('.close-modal-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.getElementById(btn.dataset.modal).classList.add('hidden');
+      document.getElementById(btn.dataset.modal)?.classList.add('hidden');
     });
   });
 }
