@@ -6,7 +6,7 @@
   --bg-page: #f5f5f7;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.08), transparent 40%),
                  radial-gradient(circle at 85% 90%, rgba(236, 72, 153, 0.06), transparent 40%);
-  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-bg: rgba(255, 255, 255, 0.88);
   --glass-border: rgba(255, 255, 255, 0.65);
   --card-bg: #ffffff;
   --text-primary: #1d1d1f;
@@ -34,7 +34,7 @@
   --bg-page: #0f1115;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 45%),
                  radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.08), transparent 45%);
-  --glass-bg: rgba(24, 27, 34, 0.88);
+  --glass-bg: rgba(24, 27, 34, 0.92);
   --glass-border: rgba(255, 255, 255, 0.08);
   --card-bg: #181b22;
   --text-primary: #f5f5f7;
@@ -659,7 +659,7 @@ button, label.primary-btn, label.secondary-btn {
 }
 
 .reader-overlay[data-reader-theme="night"] .glass-panel {
-  background: rgba(24, 26, 31, 0.92);
+  background: rgba(24, 26, 31, 0.94);
   border-color: rgba(255, 255, 255, 0.08);
   color: #f4f4f5;
 }
@@ -675,6 +675,7 @@ button, label.primary-btn, label.secondary-btn {
   border-right: none;
   border-top: none;
   gap: 10px;
+  width: 100%;
 }
 
 .reader-left {
@@ -687,6 +688,7 @@ button, label.primary-btn, label.secondary-btn {
 
 .reader-book-meta {
   min-width: 0;
+  flex: 1;
 }
 
 .reader-book-meta h2 {
@@ -737,12 +739,13 @@ button, label.primary-btn, label.secondary-btn {
   box-shadow: var(--shadow-sm);
 }
 
-/* Orta Çalışma Alanı & Dokunmatik Kaydırılabilir (Pan/Scroll) Sahne */
+/* Orta Çalışma Alanı & Serbest Parmakla Kaydırılabilir (Scrollable) Sahne */
 .reader-workspace {
   flex: 1;
   position: relative;
   display: flex;
   overflow: hidden;
+  width: 100%;
 }
 
 .book-stage {
@@ -750,19 +753,27 @@ button, label.primary-btn, label.secondary-btn {
   height: 100%;
   overflow: auto;
   display: flex;
-  padding: 18px 60px;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 54px;
   -webkit-overflow-scrolling: touch;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pan-y;
   overscroll-behavior: contain;
 }
 
+/* Zoom yapıldığında üst ve sol kenarların kesilmesini önler */
+.book-stage.is-zoomed {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 16px;
+}
+
 .flipbook-wrapper {
-  margin: auto;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-start;
+  justify-content: flex-start;
   flex-shrink: 0;
-  touch-action: pan-x pan-y;
+  position: relative;
 }
 
 .reader-loading {
@@ -779,10 +790,12 @@ button, label.primary-btn, label.secondary-btn {
   pointer-events: none;
 }
 
+/* KRİTİK: StPageFlip'in dokunmatik kaydırmayı kilitlemesini engeller */
 .flipbook-container {
   box-shadow: 0 22px 55px rgba(0, 0, 0, 0.28);
   border-radius: 4px;
-  touch-action: pan-x pan-y;
+  pointer-events: none !important;
+  user-select: none;
 }
 
 .book-page {
@@ -793,7 +806,6 @@ button, label.primary-btn, label.secondary-btn {
   justify-content: center;
   position: relative;
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.04);
-  touch-action: pan-x pan-y;
 }
 
 .book-page.--left {
@@ -810,7 +822,6 @@ button, label.primary-btn, label.secondary-btn {
   height: 100% !important;
   object-fit: contain;
   display: block;
-  touch-action: pan-x pan-y;
 }
 
 .page-footer-num {
@@ -860,8 +871,8 @@ button, label.primary-btn, label.secondary-btn {
   transform: translateY(-50%) scale(1.06);
 }
 
-.nav-arrow-btn.prev { left: 14px; }
-.nav-arrow-btn.next { right: 14px; }
+.nav-arrow-btn.prev { left: 12px; }
+.nav-arrow-btn.next { right: 12px; }
 
 /* Yan Paneller */
 .notes-sidebar {
@@ -1048,6 +1059,7 @@ button, label.primary-btn, label.secondary-btn {
   border-left: none;
   border-right: none;
   border-bottom: none;
+  width: 100%;
 }
 
 .page-jump {
@@ -1081,7 +1093,6 @@ button, label.primary-btn, label.secondary-btn {
   cursor: pointer;
 }
 
-/* Yakınlaştırma Kontrolleri */
 .zoom-controls {
   display: flex;
   align-items: center;
@@ -1090,6 +1101,7 @@ button, label.primary-btn, label.secondary-btn {
   padding: 2px 4px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .zoom-badge {
@@ -1099,7 +1111,7 @@ button, label.primary-btn, label.secondary-btn {
   font-weight: 600;
   padding: 4px 6px;
   border-radius: 6px;
-  min-width: 48px;
+  min-width: 46px;
   text-align: center;
 }
 
@@ -1181,7 +1193,7 @@ button, label.primary-btn, label.secondary-btn {
 }
 
 /* ==================== 8. MOBİL UYUMLULUK (RESPONSIVE) ==================== */
-@media (max-width: 768px) {
+@media (max-width: 820px) {
   .hide-mobile {
     display: none !important;
   }
@@ -1207,7 +1219,7 @@ button, label.primary-btn, label.secondary-btn {
     gap: 42px 16px;
   }
 
-  /* Mobilde Üst Barı 2 Düzenli Satıra Böl — Butonlar Asla Birbirine Girmez */
+  /* Mobilde Üst Bar: 2 Düzenli Satır — Butonlar Birbirine Girmez */
   .reader-topbar {
     flex-direction: column;
     align-items: stretch;
@@ -1218,11 +1230,20 @@ button, label.primary-btn, label.secondary-btn {
   .reader-left {
     width: 100%;
     justify-content: space-between;
+    gap: 8px;
+  }
+
+  .reader-left .icon-btn {
+    padding: 6px 8px;
   }
 
   .reader-book-meta {
     flex: 1;
     text-align: right;
+  }
+
+  .reader-book-meta h2 {
+    font-size: 0.88rem;
   }
 
   .reader-book-meta span {
@@ -1231,19 +1252,22 @@ button, label.primary-btn, label.secondary-btn {
 
   .reader-tools {
     width: 100%;
-    justify-content: space-between;
+    justify-content: space-around;
     padding-top: 6px;
     border-top: 1px solid var(--border-subtle);
-    gap: 4px;
+    gap: 2px;
   }
 
   .reader-tools .icon-btn {
-    padding: 7px 8px;
+    padding: 6px 8px;
   }
 
-  /* Mobilde Tek/Çift Sayfa Geçişini Gizle (Telefon Ekranı Zaten Tek Sayfa İçin İdeal) */
+  .r-theme-btn {
+    padding: 5px 7px;
+  }
+
   #spread-toggle-btn {
-    display: none;
+    display: none !important;
   }
 
   .book-stage {
@@ -1253,7 +1277,7 @@ button, label.primary-btn, label.secondary-btn {
   .nav-arrow-btn {
     width: 34px;
     height: 34px;
-    opacity: 0.85;
+    opacity: 0.82;
   }
 
   .nav-arrow-btn.prev { left: 6px; }
@@ -1265,7 +1289,11 @@ button, label.primary-btn, label.secondary-btn {
   }
 
   .page-jump input {
-    width: 44px;
+    width: 42px;
     font-size: 0.8rem;
+  }
+
+  .zoom-controls .icon-btn {
+    padding: 6px;
   }
 }
