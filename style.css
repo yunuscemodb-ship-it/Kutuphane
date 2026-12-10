@@ -3,11 +3,10 @@
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: 'Lora', Georgia, serif;
 
-  /* Açık Tema (Apple Books & Notion Esintili) */
   --bg-page: #f5f5f7;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.08), transparent 40%),
                  radial-gradient(circle at 85% 90%, rgba(236, 72, 153, 0.06), transparent 40%);
-  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-bg: rgba(255, 255, 255, 0.82);
   --glass-border: rgba(255, 255, 255, 0.65);
   --card-bg: #ffffff;
   --text-primary: #1d1d1f;
@@ -25,13 +24,17 @@
   --radius-lg: 18px;
   --radius-md: 12px;
   --radius-sm: 8px;
+
+  --wood-plank-top: linear-gradient(180deg, #d7b28c 0%, #c1966b 100%);
+  --wood-plank-front: linear-gradient(180deg, #9e734b 0%, #7d5734 100%);
+  --wood-back-wall: #ece5db;
 }
 
 [data-theme="dark"] {
   --bg-page: #0f1115;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 45%),
                  radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.08), transparent 45%);
-  --glass-bg: rgba(24, 27, 34, 0.78);
+  --glass-bg: rgba(24, 27, 34, 0.84);
   --glass-border: rgba(255, 255, 255, 0.08);
   --card-bg: #181b22;
   --text-primary: #f5f5f7;
@@ -44,6 +47,10 @@
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.4);
   --shadow-book: -8px 14px 28px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+
+  --wood-plank-top: linear-gradient(180deg, #6b4c35 0%, #523825 100%);
+  --wood-plank-front: linear-gradient(180deg, #3e291a 0%, #2a1b10 100%);
+  --wood-back-wall: #171513;
 }
 
 /* ==================== 2. GENEL SIFIRLAMA ==================== */
@@ -128,17 +135,13 @@ button, label.primary-btn, label.secondary-btn {
   gap: 6px;
   background: transparent;
   color: var(--text-secondary);
-  padding: 9px;
+  padding: 8px 10px;
   border-radius: var(--radius-sm);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 500;
 }
 
-.icon-btn:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-
+.icon-btn:hover,
 .icon-btn.active {
   background: var(--accent-soft);
   color: var(--accent);
@@ -200,7 +203,7 @@ button, label.primary-btn, label.secondary-btn {
 .search-box {
   position: relative;
   flex: 1;
-  max-width: 400px;
+  max-width: 380px;
 }
 
 .search-box .search-icon {
@@ -222,7 +225,6 @@ button, label.primary-btn, label.secondary-btn {
   background: var(--card-bg);
   color: var(--text-primary);
   font-size: 0.9rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .search-box input:focus {
@@ -237,7 +239,6 @@ button, label.primary-btn, label.secondary-btn {
   gap: 8px;
 }
 
-/* Araç Çubuğu: Filtreler ve Sıralama */
 .toolbar {
   display: flex;
   align-items: center;
@@ -247,29 +248,43 @@ button, label.primary-btn, label.secondary-btn {
   margin-bottom: 20px;
 }
 
-.filter-tabs {
+.toolbar-right {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.filter-tabs,
+.shelf-mode-switcher {
+  display: flex;
+  gap: 4px;
   background: var(--glass-bg);
   padding: 5px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
 }
 
-.filter-tab {
-  padding: 7px 14px;
+.filter-tab,
+.shelf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 500;
 }
 
-.filter-tab:hover {
+.filter-tab:hover,
+.shelf-btn:hover {
   color: var(--text-primary);
 }
 
-.filter-tab.active {
+.filter-tab.active,
+.shelf-btn.active {
   background: var(--card-bg);
   color: var(--accent);
   font-weight: 600;
@@ -295,11 +310,10 @@ button, label.primary-btn, label.secondary-btn {
   cursor: pointer;
 }
 
-/* Sürükle-Bırak Alanı */
 .drop-zone {
   border: 2px dashed var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: 22px;
+  padding: 20px;
   text-align: center;
   margin-bottom: 28px;
   background: var(--glass-bg);
@@ -323,12 +337,10 @@ button, label.primary-btn, label.secondary-btn {
   width: 28px;
   height: 28px;
   color: var(--accent);
-  margin-bottom: 2px;
 }
 
 .drop-zone p {
   font-size: 0.92rem;
-  color: var(--text-primary);
 }
 
 .drop-zone span {
@@ -336,7 +348,6 @@ button, label.primary-btn, label.secondary-btn {
   color: var(--text-muted);
 }
 
-/* Yükleme Banner */
 .processing-banner {
   display: flex;
   align-items: center;
@@ -364,7 +375,7 @@ button, label.primary-btn, label.secondary-btn {
   to { transform: rotate(360deg); }
 }
 
-/* ==================== 5. 3D KİTAP KARTLARI & RAF IZGARASI ==================== */
+/* ==================== 5. MODERN IZGARA & AHŞAP KİTAPLIK RAFI ==================== */
 .books-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
@@ -387,7 +398,50 @@ button, label.primary-btn, label.secondary-btn {
   box-shadow: var(--shadow-md);
 }
 
-/* 3D Kitap Kapağı Görünümü */
+.books-grid[data-shelf-style="wood"] {
+  background: var(--wood-back-wall);
+  padding: 28px 24px 44px;
+  border-radius: var(--radius-lg);
+  border: 10px solid #7d5734;
+  box-shadow: inset 0 12px 32px rgba(0, 0, 0, 0.18), var(--shadow-md);
+  gap: 48px 28px;
+}
+
+.books-grid[data-shelf-style="wood"] .book-card {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0 6px 14px;
+  border-radius: 0;
+}
+
+.books-grid[data-shelf-style="wood"] .book-card::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  right: -14px;
+  bottom: -14px;
+  height: 18px;
+  background: var(--wood-plank-front);
+  border-top: 5px solid #d7b28c;
+  border-radius: 3px;
+  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.28);
+  z-index: 1;
+}
+
+.books-grid[data-shelf-style="wood"] .book-cover-wrapper {
+  box-shadow: -8px 8px 18px rgba(0, 0, 0, 0.38);
+  margin-bottom: 10px;
+}
+
+.books-grid[data-shelf-style="wood"] .book-info {
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--glass-border);
+}
+
 .book-cover-wrapper {
   position: relative;
   width: 100%;
@@ -400,7 +454,6 @@ button, label.primary-btn, label.secondary-btn {
   background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
 }
 
-/* Kitap sırtı (cilt) ışık/gölge efekti */
 .book-cover-wrapper::after {
   content: '';
   position: absolute;
@@ -452,7 +505,7 @@ button, label.primary-btn, label.secondary-btn {
 }
 
 .book-title {
-  font-size: 0.98rem;
+  font-size: 0.96rem;
   font-weight: 600;
   color: var(--text-primary);
   display: -webkit-box;
@@ -468,15 +521,14 @@ button, label.primary-btn, label.secondary-btn {
 }
 
 .book-author {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* Okuma İlerleme Çubuğu */
 .progress-meta {
   margin-top: auto;
 }
@@ -484,7 +536,7 @@ button, label.primary-btn, label.secondary-btn {
 .progress-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   color: var(--text-muted);
   margin-bottom: 5px;
   font-weight: 500;
@@ -496,7 +548,7 @@ button, label.primary-btn, label.secondary-btn {
   background: var(--border-subtle);
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .progress-fill {
@@ -510,13 +562,12 @@ button, label.primary-btn, label.secondary-btn {
   background: var(--success);
 }
 
-/* Kart Alt Aksiyonları */
 .book-card-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -525,7 +576,7 @@ button, label.primary-btn, label.secondary-btn {
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   padding: 7px 10px;
   border-radius: var(--radius-sm);
   text-align: center;
@@ -537,7 +588,7 @@ button, label.primary-btn, label.secondary-btn {
 }
 
 .card-mini-btn {
-  padding: 7px;
+  padding: 6px;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   background: transparent;
@@ -553,7 +604,6 @@ button, label.primary-btn, label.secondary-btn {
   color: var(--danger);
 }
 
-/* Boş Durum */
 .empty-state {
   text-align: center;
   padding: 64px 20px;
@@ -594,7 +644,6 @@ button, label.primary-btn, label.secondary-btn {
   transition: background-color 0.3s ease;
 }
 
-/* Okuma Modu Arka Plan ve Sayfa Filtre Temaları */
 .reader-overlay[data-reader-theme="day"] {
   background: #e8eaed;
 }
@@ -614,37 +663,37 @@ button, label.primary-btn, label.secondary-btn {
   color: #f4f4f5;
 }
 
-/* Üst Okuyucu Çubuğu */
 .reader-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 20px;
+  padding: 8px 18px;
   z-index: 120;
   border-radius: 0;
   border-left: none;
   border-right: none;
   border-top: none;
+  gap: 10px;
 }
 
 .reader-left {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
 
 .reader-book-meta h2 {
-  font-size: 0.98rem;
+  font-size: 0.95rem;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 340px;
+  max-width: 280px;
 }
 
 .reader-book-meta span {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--text-secondary);
   display: block;
 }
@@ -652,7 +701,7 @@ button, label.primary-btn, label.secondary-btn {
 .reader-tools {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .reader-theme-switcher {
@@ -664,7 +713,7 @@ button, label.primary-btn, label.secondary-btn {
 }
 
 .r-theme-btn {
-  padding: 6px 9px;
+  padding: 6px 8px;
   border-radius: 6px;
   background: transparent;
   color: inherit;
@@ -678,39 +727,46 @@ button, label.primary-btn, label.secondary-btn {
   box-shadow: var(--shadow-sm);
 }
 
-/* Orta Çalışma Alanı */
+/* Orta Çalışma Alanı & Kaydırılabilir Zoom Sahnesi */
 .reader-workspace {
   flex: 1;
   position: relative;
   display: flex;
-  align-items: center;
-  justify-content: center;
   overflow: hidden;
-  padding: 16px 56px;
 }
 
 .book-stage {
   width: 100%;
   height: 100%;
+  overflow: auto;
+  display: flex;
+  padding: 18px 60px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Yakınlaştırıldığında sayfanın kesilmeden merkezde kalması ve kaydırılması */
+.flipbook-wrapper {
+  margin: auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: auto;
-  transition: transform 0.2s ease;
+  flex-shrink: 0;
 }
 
 .reader-loading {
   position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   font-weight: 500;
   font-size: 0.92rem;
   z-index: 10;
+  pointer-events: none;
 }
 
-/* StPageFlip Sayfa Stilleri */
 .flipbook-container {
   box-shadow: 0 22px 55px rgba(0, 0, 0, 0.28);
   border-radius: 4px;
@@ -726,7 +782,6 @@ button, label.primary-btn, label.secondary-btn {
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.04);
 }
 
-/* Orta cilt kıvrımı gölgesi */
 .book-page.--left {
   border-right: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: inset -14px 0 24px -12px rgba(0, 0, 0, 0.16);
@@ -751,7 +806,6 @@ button, label.primary-btn, label.secondary-btn {
   pointer-events: none;
 }
 
-/* Okuma Filtreleri: Sepya / Kağıt ve Gece Modu */
 .reader-overlay[data-reader-theme="paper"] .book-page {
   background-color: #f6efe2;
 }
@@ -768,7 +822,6 @@ button, label.primary-btn, label.secondary-btn {
   filter: invert(0.89) hue-rotate(180deg) contrast(0.92);
 }
 
-/* Sağ / Sol Sayfa Çevirme Okları */
 .nav-arrow-btn {
   position: absolute;
   top: 50%;
@@ -795,7 +848,7 @@ button, label.primary-btn, label.secondary-btn {
 .nav-arrow-btn.prev { left: 14px; }
 .nav-arrow-btn.next { right: 14px; }
 
-/* Yan Notlar ve Yer İmleri Paneli */
+/* Yan Paneller */
 .notes-sidebar {
   position: absolute;
   top: 0;
@@ -807,12 +860,19 @@ button, label.primary-btn, label.secondary-btn {
   padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   overflow-y: auto;
   border-radius: 0;
   border-top: none;
   border-bottom: none;
   border-right: none;
+}
+
+.notes-sidebar.left-sidebar {
+  right: auto;
+  left: 0;
+  border-right: 1px solid var(--glass-border);
+  border-left: none;
 }
 
 .sidebar-header {
@@ -821,6 +881,62 @@ button, label.primary-btn, label.secondary-btn {
   justify-content: space-between;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.inbook-search-form {
+  display: flex;
+  gap: 8px;
+}
+
+.inbook-search-form input {
+  flex: 1;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--card-bg);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+}
+
+.search-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-hit-item {
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+.search-hit-item:hover {
+  border-color: var(--accent);
+  transform: translateX(3px);
+}
+
+.search-hit-page {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.search-hit-snippet {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.search-hit-snippet mark {
+  background: rgba(250, 204, 21, 0.45);
+  color: inherit;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-weight: 600;
 }
 
 .sidebar-section h4 {
@@ -849,13 +965,6 @@ button, label.primary-btn, label.secondary-btn {
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-}
-
-.bookmark-chip button {
-  background: transparent;
-  color: inherit;
-  font-size: 0.85rem;
-  line-height: 1;
 }
 
 .note-input-group {
@@ -917,8 +1026,8 @@ button, label.primary-btn, label.secondary-btn {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  padding: 10px 24px;
+  gap: 16px;
+  padding: 8px 20px;
   z-index: 120;
   border-radius: 0;
   border-left: none;
@@ -930,12 +1039,12 @@ button, label.primary-btn, label.secondary-btn {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   white-space: nowrap;
 }
 
 .page-jump input {
-  width: 58px;
+  width: 52px;
   padding: 4px 6px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
@@ -957,13 +1066,31 @@ button, label.primary-btn, label.secondary-btn {
   cursor: pointer;
 }
 
+/* Yakınlaştırma Kontrolleri */
 .zoom-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
+  gap: 2px;
+  background: rgba(120, 120, 128, 0.12);
+  padding: 2px 4px;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
+}
+
+.zoom-badge {
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 4px 6px;
+  border-radius: 6px;
+  min-width: 48px;
+  text-align: center;
+}
+
+.zoom-badge:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* ==================== 7. MODALLAR ==================== */
@@ -1040,6 +1167,10 @@ button, label.primary-btn, label.secondary-btn {
 
 /* ==================== 8. MOBİL UYUMLULUK (RESPONSIVE) ==================== */
 @media (max-width: 768px) {
+  .hide-mobile {
+    display: none !important;
+  }
+
   .top-navbar {
     flex-wrap: wrap;
     padding: 12px 16px;
@@ -1056,26 +1187,30 @@ button, label.primary-btn, label.secondary-btn {
     gap: 18px 14px;
   }
 
-  .reader-workspace {
-    padding: 10px 12px;
+  .books-grid[data-shelf-style="wood"] {
+    padding: 20px 14px 36px;
+    gap: 42px 16px;
+  }
+
+  .book-stage {
+    padding: 12px 14px;
   }
 
   .nav-arrow-btn {
-    width: 36px;
-    height: 36px;
-    opacity: 0.85;
+    width: 34px;
+    height: 34px;
+    opacity: 0.88;
   }
 
+  .nav-arrow-btn.prev { left: 8px; }
+  .nav-arrow-btn.next { right: 8px; }
+
   .reader-book-meta h2 {
-    max-width: 150px;
+    max-width: 110px;
   }
 
   .reader-bottombar {
-    padding: 8px 14px;
-    gap: 10px;
-  }
-
-  .zoom-controls {
-    display: none;
+    padding: 8px 12px;
+    gap: 8px;
   }
 }
