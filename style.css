@@ -6,7 +6,7 @@
   --bg-page: #f5f5f7;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.08), transparent 40%),
                  radial-gradient(circle at 85% 90%, rgba(236, 72, 153, 0.06), transparent 40%);
-  --glass-bg: rgba(255, 255, 255, 0.82);
+  --glass-bg: rgba(255, 255, 255, 0.85);
   --glass-border: rgba(255, 255, 255, 0.65);
   --card-bg: #ffffff;
   --text-primary: #1d1d1f;
@@ -34,7 +34,7 @@
   --bg-page: #0f1115;
   --bg-gradient: radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 45%),
                  radial-gradient(circle at 85% 90%, rgba(16, 185, 129, 0.08), transparent 45%);
-  --glass-bg: rgba(24, 27, 34, 0.84);
+  --glass-bg: rgba(24, 27, 34, 0.88);
   --glass-border: rgba(255, 255, 255, 0.08);
   --card-bg: #181b22;
   --text-primary: #f5f5f7;
@@ -139,6 +139,7 @@ button, label.primary-btn, label.secondary-btn {
   border-radius: var(--radius-sm);
   font-size: 0.85rem;
   font-weight: 500;
+  flex-shrink: 0;
 }
 
 .icon-btn:hover,
@@ -658,7 +659,7 @@ button, label.primary-btn, label.secondary-btn {
 }
 
 .reader-overlay[data-reader-theme="night"] .glass-panel {
-  background: rgba(24, 26, 31, 0.88);
+  background: rgba(24, 26, 31, 0.92);
   border-color: rgba(255, 255, 255, 0.08);
   color: #f4f4f5;
 }
@@ -679,7 +680,12 @@ button, label.primary-btn, label.secondary-btn {
 .reader-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.reader-book-meta {
   min-width: 0;
 }
 
@@ -689,19 +695,22 @@ button, label.primary-btn, label.secondary-btn {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 280px;
 }
 
 .reader-book-meta span {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .reader-tools {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .reader-theme-switcher {
@@ -710,6 +719,7 @@ button, label.primary-btn, label.secondary-btn {
   padding: 3px;
   border-radius: var(--radius-sm);
   gap: 2px;
+  flex-shrink: 0;
 }
 
 .r-theme-btn {
@@ -727,7 +737,7 @@ button, label.primary-btn, label.secondary-btn {
   box-shadow: var(--shadow-sm);
 }
 
-/* Orta Çalışma Alanı & Kaydırılabilir Zoom Sahnesi */
+/* Orta Çalışma Alanı & Dokunmatik Kaydırılabilir (Pan/Scroll) Sahne */
 .reader-workspace {
   flex: 1;
   position: relative;
@@ -742,15 +752,17 @@ button, label.primary-btn, label.secondary-btn {
   display: flex;
   padding: 18px 60px;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y pinch-zoom;
+  overscroll-behavior: contain;
 }
 
-/* Yakınlaştırıldığında sayfanın kesilmeden merkezde kalması ve kaydırılması */
 .flipbook-wrapper {
   margin: auto;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  touch-action: pan-x pan-y;
 }
 
 .reader-loading {
@@ -770,6 +782,7 @@ button, label.primary-btn, label.secondary-btn {
 .flipbook-container {
   box-shadow: 0 22px 55px rgba(0, 0, 0, 0.28);
   border-radius: 4px;
+  touch-action: pan-x pan-y;
 }
 
 .book-page {
@@ -780,6 +793,7 @@ button, label.primary-btn, label.secondary-btn {
   justify-content: center;
   position: relative;
   box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.04);
+  touch-action: pan-x pan-y;
 }
 
 .book-page.--left {
@@ -796,6 +810,7 @@ button, label.primary-btn, label.secondary-btn {
   height: 100% !important;
   object-fit: contain;
   display: block;
+  touch-action: pan-x pan-y;
 }
 
 .page-footer-num {
@@ -1192,25 +1207,65 @@ button, label.primary-btn, label.secondary-btn {
     gap: 42px 16px;
   }
 
+  /* Mobilde Üst Barı 2 Düzenli Satıra Böl — Butonlar Asla Birbirine Girmez */
+  .reader-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .reader-left {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .reader-book-meta {
+    flex: 1;
+    text-align: right;
+  }
+
+  .reader-book-meta span {
+    display: none;
+  }
+
+  .reader-tools {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+    gap: 4px;
+  }
+
+  .reader-tools .icon-btn {
+    padding: 7px 8px;
+  }
+
+  /* Mobilde Tek/Çift Sayfa Geçişini Gizle (Telefon Ekranı Zaten Tek Sayfa İçin İdeal) */
+  #spread-toggle-btn {
+    display: none;
+  }
+
   .book-stage {
-    padding: 12px 14px;
+    padding: 10px 12px;
   }
 
   .nav-arrow-btn {
     width: 34px;
     height: 34px;
-    opacity: 0.88;
+    opacity: 0.85;
   }
 
-  .nav-arrow-btn.prev { left: 8px; }
-  .nav-arrow-btn.next { right: 8px; }
-
-  .reader-book-meta h2 {
-    max-width: 110px;
-  }
+  .nav-arrow-btn.prev { left: 6px; }
+  .nav-arrow-btn.next { right: 6px; }
 
   .reader-bottombar {
-    padding: 8px 12px;
+    padding: 8px 10px;
     gap: 8px;
+  }
+
+  .page-jump input {
+    width: 44px;
+    font-size: 0.8rem;
   }
 }
