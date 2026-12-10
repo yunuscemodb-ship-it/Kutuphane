@@ -1,5 +1,5 @@
 /**
- * app.js — Hızlı Render, PWA, Tek/Çift Sayfa & Gelişmiş Zoom Flipbook Motoru
+ * app.js — Hızlı Render, Mobil Dokunmatik Pan/Scroll, PWA & Flipbook Motoru
  */
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
@@ -21,7 +21,7 @@ const AppState = {
   activeBook: null,
   pdfDoc: null,
   pageFlip: null,
-  renderedScales: new Map(), // pageNum -> render edilen ölçek (1.6 veya 2.5)
+  renderedScales: new Map(),
   renderingPages: new Set(),
   basePageWidth: 0,
   basePageHeight: 0,
@@ -271,7 +271,7 @@ async function generateCoverThumbnail(pdfDoc) {
   return canvas.toDataURL('image/jpeg', 0.82);
 }
 
-// ==================== HIZLANDIRILMIŞ FLIPBOOK OKUYUCU ====================
+// ==================== FLIPBOOK OKUYUCU ====================
 async function openBookReader(bookId) {
   const book = await LibraryDB.getBookMeta(bookId);
   const fileBuffer = await LibraryDB.getBookFile(bookId);
@@ -316,7 +316,6 @@ async function initFlipbookInstance() {
   const container = document.getElementById('flipbook-container');
   const stage = document.getElementById('book-stage');
 
-  // Mevcut çizilmiş canvas'ları bellekte koru ki mod değişince tekrar çizilmesin
   const preservedCanvases = new Map();
   if (AppState.renderedScales.size > 0) {
     AppState.renderedScales.forEach((_, pageNum) => {
@@ -340,8 +339,8 @@ async function initFlipbookInstance() {
   const isSmallScreen = window.innerWidth < 768;
   const usePortrait = AppState.singlePageMode || isSmallScreen;
 
-  const availableHeight = stage.clientHeight - 36;
-  const availableWidth = stage.clientWidth - (isSmallScreen ? 28 : 120);
+  const availableHeight = stage.clientHeight - 28;
+  const availableWidth = stage.clientWidth - (isSmallScreen ? 24 : 120);
 
   let pageHeight = Math.min(availableHeight, 880);
   let pageWidth = Math.round(pageHeight * aspectRatio);
@@ -361,7 +360,6 @@ async function initFlipbookInstance() {
     pageDiv.className = 'book-page';
     pageDiv.dataset.pageNum = i;
 
-    // Eğer sayfa daha önce çizildiyse eski canvas'ı doğrudan taşı (0 ms gecikme)
     const cachedCanvas = preservedCanvases.get(i);
     if (cachedCanvas) {
       pageDiv.appendChild(cachedCanvas);
@@ -380,7 +378,6 @@ async function initFlipbookInstance() {
   }
   container.appendChild(fragment);
 
-  // Sadece ekranda o an görünen 1 veya 2 sayfayı bekle; gerisini arka planda çiz
   const targetScale = getTargetRenderScale();
   const immediateTasks = [renderSinglePDFPage(AppState.currentPage, targetScale)];
   if (!usePortrait && AppState.currentPage + 1 <= AppState.totalPages) {
@@ -400,7 +397,9 @@ async function initFlipbookInstance() {
     maxHeight: 1800,
     showCover: !usePortrait,
     usePortrait: usePortrait,
-    mobileScrollSupport: false,
+    // Sayfa üstüne dokunup sürüklerken sayfa çevirmeyi engelle -> Serbest parmakla kaydırma (Pan/Scroll) sağlar
+    useMouseEvents: false,
+    mobileScrollSupport: true,
     drawShadow: true,
     flippingTime: 450,
     maxShadowOpacity: 0.38,
@@ -410,7 +409,6 @@ async function initFlipbookInstance() {
   AppState.pageFlip.loadFromHTML(document.querySelectorAll('.book-page'));
   applyZoomToReader();
 
-  // Komşu sayfaları arayüzü kilitlemeden arka planda hazırla
   renderNeighborPagesInBackground(AppState.currentPage);
 
   AppState.pageFlip.on('flip', (e) => {
@@ -428,8 +426,7 @@ async function initFlipbookInstance() {
 }
 
 function getTargetRenderScale() {
-  // Normal okumada hızlı 1.6x, yakınlaştırma açıkken yüksek 2.5x çözünürlük
-  return AppState.zoomLevel > 1.25 ? 2.5 : 1.6;
+  return AppState.zoomLevel > 1.25 ? 2.5 : 1.7;
 }
 
 function renderNeighborPagesInBackground(centerPage) {
@@ -445,7 +442,7 @@ function renderNeighborPagesInBackground(centerPage) {
   }
 }
 
-async function renderSinglePDFPage(pageNum, scale = 1.6) {
+async function renderSinglePDFPage(pageNum, scale = 1.7) {
   if (!AppState.pdfDoc) return;
   const existingScale = AppState.renderedScales.get(pageNum) || 0;
   if (existingScale >= scale) return;
@@ -502,7 +499,6 @@ async function closeBookReader() {
 function setZoomLevel(newZoom) {
   AppState.zoomLevel = Math.min(2.5, Math.max(0.75, +newZoom.toFixed(2)));
   applyZoomToReader();
-  // Yakınlaştırma arttıysa aktif sayfayı daha keskin çözünürlükle güncelle
   if (AppState.pdfDoc && AppState.zoomLevel > 1.25) {
     renderNeighborPagesInBackground(AppState.currentPage);
   }
@@ -546,7 +542,6 @@ async function toggleSpreadMode() {
   updateSpreadButtonUI();
 
   if (AppState.pdfDoc) {
-    // Mevcut sayfaları yeniden çizmeden anında düzeni değiştir
     await initFlipbookInstance();
   }
   isSwitchingSpread = false;
@@ -960,10 +955,10 @@ function bindEvents() {
 
   // Yakınlaştırma / Uzaklaştırma Butonları & Ctrl+Tekerlek
   document.getElementById('zoom-in-btn').addEventListener('click', () => {
-    setZoomLevel(AppState.zoomLevel + 0.2);
+    setZoomLevel(AppState.zoomLevel + 0.25);
   });
   document.getElementById('zoom-out-btn').addEventListener('click', () => {
-    setZoomLevel(AppState.zoomLevel - 0.2);
+    setZoomLevel(AppState.zoomLevel - 0.25);
   });
   document.getElementById('zoom-reset-btn').addEventListener('click', () => {
     setZoomLevel(1.0);
@@ -1005,8 +1000,8 @@ function bindEvents() {
 
     if (e.key === 'ArrowRight') AppState.pageFlip?.flipNext();
     if (e.key === 'ArrowLeft') AppState.pageFlip?.flipPrev();
-    if (e.key === '+' || e.key === '=') setZoomLevel(AppState.zoomLevel + 0.2);
-    if (e.key === '-') setZoomLevel(AppState.zoomLevel - 0.2);
+    if (e.key === '+' || e.key === '=') setZoomLevel(AppState.zoomLevel + 0.25);
+    if (e.key === '-') setZoomLevel(AppState.zoomLevel - 0.25);
     if (e.key === '0') setZoomLevel(1.0);
     if (e.key === 'Escape') closeBookReader();
   });
