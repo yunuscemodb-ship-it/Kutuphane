@@ -1,5 +1,5 @@
 /**
- * app.js — Hata Korumalı Tam Sürüm (Safe-Bind, Mobil Kaydırma, Flipbook & PWA)
+ * app.js — İki Parmak Pinch-to-Zoom, Tek Dokunuş HUD Gizleme & Hızlı Flipbook Motoru
  */
 
 if (window.pdfjsLib) {
@@ -28,13 +28,9 @@ const AppState = {
   basePageHeight: 0,
   zoomLevel: 1.0,
   currentPage: 1,
-  totalPages: 0
+  totalPages: 0,
+  hudHidden: false
 };
-
-// Olası çalışma zamanı hatalarını yakala ve kullanıcıya bildir
-window.addEventListener('error', (e) => {
-  console.error('Uygulama Hatası:', e.message);
-});
 
 document.addEventListener('DOMContentLoaded', async () => {
   try {
@@ -47,12 +43,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     registerServiceWorker();
 
     bindEvents();
+    setupTouchGestures();
 
     if (typeof LibraryDB !== 'undefined') {
       await LibraryDB.openDB();
       await refreshLibrary();
-    } else {
-      alert('db.js dosyası yüklenemedi. Lütfen depodaki db.js dosyasını kontrol edin.');
     }
   } catch (err) {
     console.error('Başlatma hatası:', err);
@@ -61,7 +56,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=8').catch(() => {});
   }
 
   window.addEventListener('beforeinstallprompt', (e) => {
@@ -76,6 +71,85 @@ function registerServiceWorker() {
     const installBtn = document.getElementById('install-pwa-btn');
     if (installBtn) installBtn.classList.add('hidden');
   });
+}
+
+// ==================== İKİ PARMAK PINCH-TO-ZOOM & TEK DOKUNUŞ HUD GİZLEME ====================
+function setupTouchGestures() {
+  const stage = document.getElementById('book-stage');
+  if (!stage) return;
+
+  let initialPinchDistance = null;
+  let initialZoom = 1.0;
+  let tapStartX = 0;
+  let tapStartY = 0;
+  let tapStartTime = 0;
+  let isMultiTouch = false;
+
+  const getDistance = (t1, t2) => {
+    const dx = t1.clientX - t2.clientX;
+    const dy = t1.clientY - t2.clientY;
+    return Math.hypot(dx, dy);
+  };
+
+  stage.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length === 2) {
+        isMultiTouch = true;
+        initialPinchDistance = getDistance(e.touches[0], e.touches[1]);
+        initialZoom = AppState.zoomLevel;
+      } else if (e.touches.length === 1) {
+        isMultiTouch = false;
+        tapStartX = e.touches[0].clientX;
+        tapStartY = e.touches[0].clientY;
+        tapStartTime = Date.now();
+      }
+    },
+    { passive: true }
+  );
+
+  stage.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length === 2 && initialPinchDistance) {
+        e.preventDefault();
+        const currentDistance = getDistance(e.touches[0], e.touches[1]);
+        const ratio = currentDistance / initialPinchDistance;
+        setZoomLevel(initialZoom * ratio);
+      }
+    },
+    { passive: false }
+  );
+
+  stage.addEventListener('touchend', (e) => {
+    if (e.touches.length < 2) {
+      initialPinchDistance = null;
+    }
+
+    // Tek parmakla kısa ve sabit dokunuş -> Üst/alt menüleri gizle veya göster
+    if (!isMultiTouch && e.changedTouches.length === 1) {
+      const dx = Math.abs(e.changedTouches[0].clientX - tapStartX);
+      const dy = Math.abs(e.changedTouches[0].clientY - tapStartY);
+      const elapsed = Date.now() - tapStartTime;
+
+      if (dx < 10 && dy < 10 && elapsed < 280) {
+        toggleReaderHUD();
+      }
+    }
+  });
+}
+
+function toggleReaderHUD(forceState) {
+  const readerView = document.getElementById('reader-view');
+  if (!readerView || readerView.classList.contains('hidden')) return;
+
+  AppState.hudHidden = typeof forceState === 'boolean' ? forceState : !AppState.hudHidden;
+  readerView.classList.toggle('hud-hidden', AppState.hudHidden);
+
+  if (AppState.hudHidden) {
+    document.getElementById('notes-sidebar')?.classList.add('hidden');
+    document.getElementById('inbook-search-sidebar')?.classList.add('hidden');
+  }
 }
 
 // ==================== KÜTÜPHANE YÖNETİMİ ====================
@@ -305,6 +379,7 @@ async function openBookReader(bookId) {
   AppState.renderedScales.clear();
   AppState.renderingPages.clear();
   AppState.zoomLevel = 1.0;
+  toggleReaderHUD(false);
 
   document.getElementById('reader-book-title').textContent = book.title;
   document.getElementById('reader-book-author').textContent = book.author || 'Bilinmeyen Yazar';
@@ -513,6 +588,7 @@ async function closeBookReader() {
   AppState.pdfDoc = null;
   AppState.activeBook = null;
   AppState.renderedScales.clear();
+  toggleReaderHUD(false);
 
   document.getElementById('reader-view')?.classList.add('hidden');
   document.body.style.overflow = '';
